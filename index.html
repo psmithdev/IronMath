@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="description" content="Progressive overload calculator and workout logger">
+  <title>IronMath</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏋️</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏋️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1 class="logo">Iron<span>Math</span></h1>
+    <div id="auth-container">
+      <button id="sign-in-btn" class="btn btn-sm" hidden>Sign In</button>
+      <div id="user-info">
+        <span id="user-name"></span>
+        <button id="sign-out-btn" class="btn btn-sm btn-outline">Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Calculate View -->
+    <section id="view-calculate" class="view active">
+      <div class="card">
+        <h2>1RM Calculator</h2>
+        <p class="card-desc">Estimate your one-rep max</p>
+        <div class="form-group">
+          <label for="orm-weight">Weight Lifted</label>
+          <div class="input-row">
+            <input type="number" id="orm-weight" placeholder="135" min="0" step="2.5">
+            <span class="unit">lbs</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="orm-reps">Reps Performed</label>
+          <input type="number" id="orm-reps" placeholder="8" min="1" max="30">
+        </div>
+        <button id="calc-orm-btn" class="btn btn-primary btn-full">Calculate 1RM</button>
+        <div id="orm-results" class="results" hidden>
+          <div class="result-row">
+            <span class="result-label">Epley</span>
+            <span id="orm-epley" class="result-value">—</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">Brzycki</span>
+            <span id="orm-brzycki" class="result-value">—</span>
+          </div>
+          <div class="result-row average">
+            <span class="result-label">Average</span>
+            <span id="orm-average" class="result-value">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Progression Calculator</h2>
+        <p class="card-desc">Find your next working weight</p>
+        <div class="form-group">
+          <label for="prog-weight">Current Weight</label>
+          <div class="input-row">
+            <input type="number" id="prog-weight" placeholder="135" min="0" step="2.5">
+            <span class="unit">lbs</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="prog-reps">Reps Completed</label>
+          <input type="number" id="prog-reps" placeholder="10" min="1" max="30">
+        </div>
+        <div class="form-group">
+          <label for="prog-target">Target Rep Range (top)</label>
+          <input type="number" id="prog-target" placeholder="10" min="1" max="30">
+        </div>
+        <div class="form-group">
+          <label for="prog-category">Exercise Type</label>
+          <select id="prog-category">
+            <option value="upper">Upper Body (+5 lbs)</option>
+            <option value="lower">Lower Body (+10 lbs)</option>
+          </select>
+        </div>
+        <button id="calc-prog-btn" class="btn btn-primary btn-full">Get Recommendation</button>
+        <div id="prog-results" class="results" hidden>
+          <div id="prog-message" class="prog-message"></div>
+          <div class="result-row">
+            <span class="result-label">Next Weight</span>
+            <span id="prog-next-weight" class="result-value">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Log View -->
+    <section id="view-log" class="view">
+      <div id="log-auth-gate" class="auth-gate">
+        <p>Sign in to log workouts</p>
+        <button class="btn btn-primary" onclick="document.getElementById('sign-in-btn').click()">Sign In with Google</button>
+      </div>
+      <div id="log-content" hidden>
+        <div class="card">
+          <h2>Log Workout</h2>
+          <div class="form-group">
+            <label for="log-date">Date</label>
+            <input type="date" id="log-date">
+          </div>
+          <div class="form-group">
+            <label for="exercise-select">Exercise</label>
+            <div class="input-row">
+              <select id="exercise-select">
+                <option value="">Select exercise...</option>
+              </select>
+              <button id="add-exercise-btn" class="btn btn-sm" title="Add new exercise">+</button>
+            </div>
+          </div>
+
+          <!-- New Exercise Form (hidden by default) -->
+          <div id="new-exercise-form" class="sub-card" hidden>
+            <div class="form-group">
+              <label for="new-exercise-name">Exercise Name</label>
+              <input type="text" id="new-exercise-name" placeholder="e.g. Bench Press">
+            </div>
+            <div class="form-group">
+              <label for="new-exercise-category">Category</label>
+              <select id="new-exercise-category">
+                <option value="upper">Upper Body</option>
+                <option value="lower">Lower Body</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button id="save-exercise-btn" class="btn btn-primary btn-sm">Save</button>
+              <button id="cancel-exercise-btn" class="btn btn-sm btn-outline">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Sets -->
+          <div id="sets-container">
+            <h3>Sets</h3>
+            <div id="sets-list"></div>
+            <button id="add-set-btn" class="btn btn-full btn-outline">+ Add Set</button>
+          </div>
+
+          <button id="save-workout-btn" class="btn btn-primary btn-full">Save Workout</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- History View -->
+    <section id="view-history" class="view">
+      <div id="history-auth-gate" class="auth-gate">
+        <p>Sign in to view history</p>
+        <button class="btn btn-primary" onclick="document.getElementById('sign-in-btn').click()">Sign In with Google</button>
+      </div>
+      <div id="history-content" hidden>
+        <div class="card">
+          <h2>Workout History</h2>
+          <div class="form-group">
+            <label for="history-exercise-select">Filter by Exercise</label>
+            <select id="history-exercise-select">
+              <option value="">All Exercises</option>
+            </select>
+          </div>
+          <div id="history-list" class="history-list">
+            <p class="empty-state">No workouts logged yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="calculate">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="12" y1="10" x2="14" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="12" y1="14" x2="14" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+      <span>Calculate</span>
+    </button>
+    <button class="nav-btn" data-view="log">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Log</span>
+    </button>
+    <button class="nav-btn" data-view="history">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>History</span>
+    </button>
+  </nav>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <script src="firebase-config.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/logger.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
