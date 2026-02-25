@@ -24,22 +24,25 @@ const Calculator = {
   },
 
   // === Progression Calculator ===
-  getProgression(currentWeight, repsCompleted, targetTopReps, category) {
-    const increment = category === 'lower' ? 10 : 5;
+  getProgression(currentWeight, repsCompleted, targetTopReps, category, unit) {
+    const isKg = unit === 'kg';
+    const increment = category === 'lower'
+      ? (isKg ? 5 : 10)
+      : (isKg ? 2.5 : 5);
 
     if (repsCompleted >= targetTopReps) {
       const nextWeight = currentWeight + increment;
       return {
         shouldIncrease: true,
         nextWeight,
-        message: `You hit ${repsCompleted} reps — add ${increment} lbs!`,
+        message: `You hit ${repsCompleted} reps — add ${increment} ${unit}!`,
       };
     }
 
     return {
       shouldIncrease: false,
       nextWeight: currentWeight,
-      message: `Keep at ${currentWeight} lbs until you hit ${targetTopReps} reps.`,
+      message: `Keep at ${currentWeight} ${unit} until you hit ${targetTopReps} reps.`,
     };
   },
 };

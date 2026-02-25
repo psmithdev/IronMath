@@ -87,7 +87,7 @@ const Logger = {
     row.className = 'set-row';
     row.innerHTML = `
       <span class="set-num">${setNum}</span>
-      <input type="number" class="set-weight" placeholder="lbs" min="0" step="2.5">
+      <input type="number" class="set-weight" placeholder="${App.unit}" min="0" step="${App.unit === 'kg' ? '1' : '2.5'}">
       <span class="x-label">x</span>
       <input type="number" class="set-reps" placeholder="reps" min="1" max="100">
       <button class="btn-danger" onclick="Logger.removeSetRow(this)" title="Remove set">&times;</button>

@@ -1,9 +1,14 @@
 // === Main App Logic ===
 
 const App = {
+  unit: 'lbs',
+  LBS_TO_KG: 0.453592,
+  KG_TO_LBS: 2.20462,
+
   init() {
     this._initNav();
     this._initCalculators();
+    this._initUnitToggle();
     Auth.init();
     Logger.init();
 
@@ -11,7 +16,6 @@ const App = {
       this._updateAuthGates(user);
       if (user) {
         Logger.loadExercises().then(() => {
-          // Load history if on that tab
           if (document.getElementById('view-history').classList.contains('active')) {
             Logger.loadHistory();
           }
@@ -25,6 +29,64 @@ const App = {
         console.log('SW registration failed:', err);
       });
     }
+  },
+
+  // === Unit Toggle ===
+  _initUnitToggle() {
+    document.querySelectorAll('.unit-toggle button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const newUnit = btn.dataset.unit;
+        if (newUnit === this.unit) return;
+        this.unit = newUnit;
+        document.querySelectorAll('.unit-toggle button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this._updateUnitLabels();
+        this._convertInputs(newUnit === 'kg' ? this.LBS_TO_KG : this.KG_TO_LBS);
+      });
+    });
+  },
+
+  _updateUnitLabels() {
+    document.querySelectorAll('.unit-label').forEach(el => {
+      el.textContent = this.unit;
+    });
+  },
+
+  _convertInputs(factor) {
+    // Convert weight input values
+    const weightInputs = [
+      document.getElementById('orm-weight'),
+      document.getElementById('prog-weight'),
+    ];
+    weightInputs.forEach(input => {
+      if (input.value) {
+        const converted = parseFloat(input.value) * factor;
+        input.value = Math.round(converted * 10) / 10;
+      }
+    });
+
+    // Convert set weight inputs
+    document.querySelectorAll('.set-weight').forEach(input => {
+      if (input.value) {
+        const converted = parseFloat(input.value) * factor;
+        input.value = Math.round(converted * 10) / 10;
+      }
+    });
+
+    // Update step for kg (2.5 lbs -> 1 kg, roughly)
+    const step = this.unit === 'kg' ? '1' : '2.5';
+    document.querySelectorAll('input[step="2.5"], input[step="1"]').forEach(input => {
+      input.step = step;
+    });
+
+    // Clear any displayed results (they'd be wrong unit now)
+    document.getElementById('orm-results').hidden = true;
+    document.getElementById('prog-results').hidden = true;
+  },
+
+  formatWeight(value) {
+    const rounded = Math.round(value * 10) / 10;
+    return `${rounded} ${this.unit}`;
   },
 
   // === Navigation ===
@@ -44,7 +106,6 @@ const App = {
     document.getElementById(`view-${viewName}`).classList.add('active');
     document.querySelector(`.nav-btn[data-view="${viewName}"]`).classList.add('active');
 
-    // Load history when switching to history tab
     if (viewName === 'history' && Auth.currentUser) {
       Logger.loadHistory();
     }
@@ -86,9 +147,9 @@ const App = {
     }
 
     const results = Calculator.estimate1RM(weight, reps);
-    document.getElementById('orm-epley').textContent = `${results.epley} lbs`;
-    document.getElementById('orm-brzycki').textContent = `${results.brzycki} lbs`;
-    document.getElementById('orm-average').textContent = `${results.average} lbs`;
+    document.getElementById('orm-epley').textContent = this.formatWeight(results.epley);
+    document.getElementById('orm-brzycki').textContent = this.formatWeight(results.brzycki);
+    document.getElementById('orm-average').textContent = this.formatWeight(results.average);
     document.getElementById('orm-results').hidden = false;
   },
 
@@ -103,11 +164,11 @@ const App = {
       return;
     }
 
-    const result = Calculator.getProgression(weight, reps, target, category);
+    const result = Calculator.getProgression(weight, reps, target, category, this.unit);
     const msgEl = document.getElementById('prog-message');
     msgEl.textContent = result.message;
     msgEl.className = `prog-message ${result.shouldIncrease ? 'increase' : 'maintain'}`;
-    document.getElementById('prog-next-weight').textContent = `${result.nextWeight} lbs`;
+    document.getElementById('prog-next-weight').textContent = this.formatWeight(result.nextWeight);
     document.getElementById('prog-results').hidden = false;
   },
 

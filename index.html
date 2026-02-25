@@ -14,11 +14,17 @@
 <body>
   <header>
     <h1 class="logo">Iron<span>Math</span></h1>
-    <div id="auth-container">
-      <button id="sign-in-btn" class="btn btn-sm" hidden>Sign In</button>
-      <div id="user-info">
-        <span id="user-name"></span>
-        <button id="sign-out-btn" class="btn btn-sm btn-outline">Out</button>
+    <div class="header-right">
+      <div class="unit-toggle">
+        <button id="unit-lbs" class="active" data-unit="lbs">lbs</button>
+        <button id="unit-kg" data-unit="kg">kg</button>
+      </div>
+      <div id="auth-container">
+        <button id="sign-in-btn" class="btn btn-sm" hidden>Sign In</button>
+        <div id="user-info">
+          <span id="user-name"></span>
+          <button id="sign-out-btn" class="btn btn-sm btn-outline">Out</button>
+        </div>
       </div>
     </div>
   </header>
@@ -33,7 +39,7 @@
           <label for="orm-weight">Weight Lifted</label>
           <div class="input-row">
             <input type="number" id="orm-weight" placeholder="135" min="0" step="2.5">
-            <span class="unit">lbs</span>
+            <span class="unit-label">lbs</span>
           </div>
         </div>
         <div class="form-group">
@@ -64,7 +70,7 @@
           <label for="prog-weight">Current Weight</label>
           <div class="input-row">
             <input type="number" id="prog-weight" placeholder="135" min="0" step="2.5">
-            <span class="unit">lbs</span>
+            <span class="unit-label">lbs</span>
           </div>
         </div>
         <div class="form-group">
@@ -78,8 +84,8 @@
         <div class="form-group">
           <label for="prog-category">Exercise Type</label>
           <select id="prog-category">
-            <option value="upper">Upper Body (+5 lbs)</option>
-            <option value="lower">Lower Body (+10 lbs)</option>
+            <option value="upper">Upper Body</option>
+            <option value="lower">Lower Body</option>
           </select>
         </div>
         <button id="calc-prog-btn" class="btn btn-primary btn-full">Get Recommendation</button>
