@@ -113,13 +113,17 @@
             <input type="date" id="log-date">
           </div>
           <div class="form-group">
-            <label for="exercise-select">Exercise</label>
+            <label for="routine-select">Routine</label>
             <div class="input-row">
-              <select id="exercise-select">
-                <option value="">Select exercise...</option>
+              <select id="routine-select">
+                <option value="">Select routine...</option>
               </select>
-              <button id="add-exercise-btn" class="btn btn-sm" title="Add new exercise">+</button>
+              <button id="load-routine-btn" class="btn btn-sm" title="Load selected routine">Load</button>
             </div>
+          </div>
+          <div class="btn-row">
+            <button id="save-routine-btn" class="btn btn-outline btn-sm">Save Current as Routine</button>
+            <button id="add-workout-exercise-btn" class="btn btn-sm">+ Exercise</button>
           </div>
 
           <!-- New Exercise Form (hidden by default) -->
@@ -141,11 +145,24 @@
             </div>
           </div>
 
-          <!-- Sets -->
-          <div id="sets-container">
-            <h3>Sets</h3>
-            <div id="sets-list"></div>
-            <button id="add-set-btn" class="btn btn-full btn-outline">+ Add Set</button>
+          <div id="workout-exercises"></div>
+
+          <div id="rest-timer" class="sub-card">
+            <h3>Rest Timer</h3>
+            <div class="rest-display" id="rest-display">02:00</div>
+            <div class="form-group">
+              <label for="rest-seconds">Rest Seconds</label>
+              <input type="number" id="rest-seconds" min="5" max="1200" value="120">
+            </div>
+            <div class="checkbox-row">
+              <input type="checkbox" id="rest-auto-start" checked>
+              <label for="rest-auto-start">Auto-start on set complete</label>
+            </div>
+            <div class="btn-row">
+              <button id="rest-start-btn" class="btn btn-sm">Start</button>
+              <button id="rest-stop-btn" class="btn btn-sm btn-outline">Stop</button>
+              <button id="rest-reset-btn" class="btn btn-sm btn-outline">Reset</button>
+            </div>
           </div>
 
           <button id="save-workout-btn" class="btn btn-primary btn-full">Save Workout</button>
@@ -167,6 +184,17 @@
             <select id="history-exercise-select">
               <option value="">All Exercises</option>
             </select>
+          </div>
+          <div id="history-charts">
+            <div class="chart-wrap">
+              <h3>Volume Trend</h3>
+              <canvas id="volume-chart" width="420" height="180"></canvas>
+            </div>
+            <div class="chart-wrap">
+              <h3>Estimated 1RM Trend</h3>
+              <canvas id="e1rm-chart" width="420" height="180"></canvas>
+              <p id="e1rm-empty" class="chart-empty hidden">Select an exercise to view e1RM trend.</p>
+            </div>
           </div>
           <div id="history-list" class="history-list">
             <p class="empty-state">No workouts logged yet.</p>

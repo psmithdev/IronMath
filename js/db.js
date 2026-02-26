@@ -48,6 +48,34 @@ const DB = {
       .add(data);
   },
 
+  // === Routines ===
+
+  async getRoutines() {
+    const uid = this._userId();
+    if (!uid) return [];
+    const snap = await this._db()
+      .collection('users').doc(uid)
+      .collection('routines')
+      .orderBy('name')
+      .get();
+    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  },
+
+  async saveRoutine(name, exercises) {
+    const uid = this._userId();
+    if (!uid) throw new Error('Not signed in');
+    const data = {
+      name,
+      exercises,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    };
+    const ref = await this._db()
+      .collection('users').doc(uid)
+      .collection('routines')
+      .add(data);
+    return { id: ref.id, ...data };
+  },
+
   async getWorkouts(exerciseFilter) {
     const uid = this._userId();
     if (!uid) return [];
@@ -55,7 +83,7 @@ const DB = {
       .collection('users').doc(uid)
       .collection('workouts')
       .orderBy('date', 'desc')
-      .limit(50);
+      .limit(100);
 
     const snap = await query.get();
     let workouts = snap.docs.map(doc => {

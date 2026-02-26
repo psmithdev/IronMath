@@ -514,6 +514,91 @@ select {
   margin-bottom: 16px;
 }
 
+.exercise-block {
+  margin-bottom: 12px;
+}
+
+.exercise-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.exercise-block h3,
+.sets-container-block h4,
+#rest-timer h3,
+#history-charts h3 {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--chalk-dim);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+
+.sets-container-block h4 {
+  margin-top: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-chalk);
+}
+
+.btn-set-done {
+  color: var(--success);
+  background: transparent;
+  border: 1px dashed var(--border-dash);
+  border-radius: 3px;
+  width: 28px;
+  height: 28px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.set-row.completed {
+  opacity: 0.65;
+}
+
+.set-row.completed .btn-set-done {
+  background: rgba(139, 198, 139, 0.15);
+  border-color: var(--success);
+}
+
+#workout-exercises {
+  margin-bottom: 14px;
+}
+
+#rest-timer {
+  margin-bottom: 14px;
+}
+
+.rest-display {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--amber);
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+
+.checkbox-row label {
+  margin: 0;
+  color: var(--chalk-dim);
+  font-size: 0.8rem;
+  text-transform: none;
+  letter-spacing: 0.2px;
+}
+
 /* === Auth Gate === */
 .auth-gate {
   text-align: center;
@@ -531,6 +616,32 @@ select {
 /* === History === */
 .history-list {
   margin-top: 16px;
+}
+
+#history-charts {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.chart-wrap {
+  border: 1px dashed var(--border-dash);
+  border-radius: var(--radius);
+  padding: 10px;
+  background: rgba(40, 40, 42, 0.45);
+}
+
+.chart-wrap canvas {
+  width: 100%;
+  height: auto;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 3px;
+}
+
+.chart-empty {
+  margin-top: 8px;
+  color: var(--chalk-faint);
+  font-size: 0.8rem;
 }
 
 .empty-state {
