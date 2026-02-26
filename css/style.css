@@ -543,6 +543,28 @@ select {
   border-bottom: 1px dashed var(--border-chalk);
 }
 
+.progression-hint {
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px dashed var(--border-dash);
+  border-radius: var(--radius);
+  color: var(--chalk-dim);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.progression-hint.increase {
+  border-color: var(--success);
+  color: var(--success);
+  background: rgba(139, 198, 139, 0.1);
+}
+
+.progression-hint.hold {
+  border-color: var(--warning);
+  color: var(--warning);
+  background: rgba(232, 201, 90, 0.08);
+}
+
 .btn-set-done {
   color: var(--success);
   background: transparent;

@@ -22,14 +22,16 @@ const DB = {
     return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   },
 
-  async addExercise(name, category) {
+  async addExercise(name, category, progression) {
     const uid = this._userId();
     if (!uid) throw new Error('Not signed in');
+    const payload = { name, category };
+    if (progression) payload.progression = progression;
     const ref = await this._db()
       .collection('users').doc(uid)
       .collection('exercises')
-      .add({ name, category });
-    return { id: ref.id, name, category };
+      .add(payload);
+    return { id: ref.id, ...payload };
   },
 
   // === Workouts ===

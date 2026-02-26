@@ -42,6 +42,9 @@ const App = {
         btn.classList.add('active');
         this._updateUnitLabels();
         this._convertInputs(newUnit === 'kg' ? this.LBS_TO_KG : this.KG_TO_LBS);
+        if (typeof Logger !== 'undefined' && typeof Logger._refreshProgressionHints === 'function') {
+          Logger._refreshProgressionHints();
+        }
       });
     });
   },

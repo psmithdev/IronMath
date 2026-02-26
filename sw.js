@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironmath-v2';
+const CACHE_NAME = 'ironmath-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

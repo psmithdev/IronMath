@@ -3,6 +3,7 @@
 const Logger = {
   exercises: [],
   routines: [],
+  recentWorkouts: [],
   _exerciseBlockSeed: 0,
   _restInterval: null,
   _restRemaining: 120,
@@ -11,6 +12,7 @@ const Logger = {
     document.getElementById('save-exercise-btn').addEventListener('click', () => this.saveNewExercise());
     document.getElementById('cancel-exercise-btn').addEventListener('click', () => this.hideNewExerciseForm());
     document.getElementById('add-workout-exercise-btn').addEventListener('click', () => this.addExerciseBlock());
+    document.getElementById('copy-last-workout-btn').addEventListener('click', () => this.copyLastWorkoutToToday());
     document.getElementById('save-workout-btn').addEventListener('click', () => this.saveWorkout());
     document.getElementById('save-routine-btn').addEventListener('click', () => this.saveCurrentAsRoutine());
     document.getElementById('load-routine-btn').addEventListener('click', () => this.loadSelectedRoutine());
@@ -39,7 +41,15 @@ const Logger = {
       console.error('Failed to load routines:', err);
       this.routines = [];
     }
+
+    try {
+      this.recentWorkouts = await DB.getWorkouts();
+    } catch (err) {
+      console.error('Failed to load recent workouts:', err);
+      this.recentWorkouts = [];
+    }
     this._populateRoutineSelect();
+    this._refreshProgressionHints();
   },
 
   _populateHistoryExerciseSelect() {
@@ -95,22 +105,39 @@ const Logger = {
   hideNewExerciseForm() {
     document.getElementById('new-exercise-form').hidden = true;
     document.getElementById('new-exercise-name').value = '';
+    document.getElementById('new-exercise-rep-min').value = 8;
+    document.getElementById('new-exercise-rep-top').value = 12;
+    document.getElementById('new-exercise-inc-lbs').value = 5;
+    document.getElementById('new-exercise-inc-kg').value = 2.5;
   },
 
   async saveNewExercise() {
     const name = document.getElementById('new-exercise-name').value.trim();
     const category = document.getElementById('new-exercise-category').value;
+    const progression = {
+      type: 'double',
+      repMin: parseInt(document.getElementById('new-exercise-rep-min').value, 10),
+      repTop: parseInt(document.getElementById('new-exercise-rep-top').value, 10),
+      incrementLbs: parseFloat(document.getElementById('new-exercise-inc-lbs').value),
+      incrementKg: parseFloat(document.getElementById('new-exercise-inc-kg').value),
+    };
+
     if (!name) {
       App.toast('Enter an exercise name', 'error');
       return;
     }
+    if (!Number.isFinite(progression.repMin) || !Number.isFinite(progression.repTop) || progression.repMin < 1 || progression.repTop < progression.repMin) {
+      App.toast('Set a valid rep range', 'error');
+      return;
+    }
 
     try {
-      const exercise = await DB.addExercise(name, category);
+      const exercise = await DB.addExercise(name, category, progression);
       this.exercises.push(exercise);
       this.exercises.sort((a, b) => a.name.localeCompare(b.name));
       this._populateHistoryExerciseSelect();
       this._syncExerciseBlockSelects();
+      this._refreshProgressionHints();
       this.hideNewExerciseForm();
       App.toast('Exercise added');
     } catch (err) {
@@ -138,6 +165,7 @@ const Logger = {
           <button class="btn btn-sm" onclick="Logger.showNewExerciseForm()" type="button" title="Add new exercise">+</button>
         </div>
       </div>
+      <div class="progression-hint">Select an exercise to see progression guidance.</div>
       <div class="sets-container-block">
         <h4>Sets</h4>
         <div class="sets-list"></div>
@@ -151,7 +179,12 @@ const Logger = {
     const templateSets = prefill?.sets?.length ? prefill.sets : [{}];
     templateSets.forEach(set => this._appendSetRow(setsList, set));
 
+    block.querySelector('.exercise-select-block').addEventListener('change', () => {
+      this._renderProgressionHintForBlock(block);
+    });
+
     this._refreshExerciseBlockHeadings();
+    this._renderProgressionHintForBlock(block);
   },
 
   removeExerciseBlock(btn) {
@@ -203,6 +236,9 @@ const Logger = {
     if (Number.isFinite(preset.reps) && preset.reps > 0) {
       repsInput.value = preset.reps;
     }
+
+    weightInput.addEventListener('change', () => this._renderProgressionHintForBlock(setsList.closest('.exercise-block')));
+    repsInput.addEventListener('change', () => this._renderProgressionHintForBlock(setsList.closest('.exercise-block')));
   },
 
   removeSetRow(btn) {
@@ -314,6 +350,7 @@ const Logger = {
 
     try {
       await DB.saveWorkout({ date, exercises });
+      this.recentWorkouts = await DB.getWorkouts();
       App.toast('Workout saved!', 'success');
       this._resetWorkoutBuilder();
     } catch (err) {
@@ -375,13 +412,46 @@ const Logger = {
       this.addExerciseBlock();
     }
 
+    this._refreshProgressionHints();
     App.toast('Routine loaded', 'success');
+  },
+
+  copyLastWorkoutToToday() {
+    const sourceWorkout = this.recentWorkouts[0];
+    if (!sourceWorkout) {
+      App.toast('No previous workout found', 'error');
+      return;
+    }
+
+    const container = document.getElementById('workout-exercises');
+    container.innerHTML = '';
+
+    (sourceWorkout.exercises || []).forEach(exercise => {
+      const sets = (exercise.sets || []).map(set => ({
+        weight: Number.isFinite(set.weight) ? set.weight : null,
+        reps: Number.isFinite(set.reps) ? set.reps : null,
+      }));
+
+      this.addExerciseBlock({
+        exerciseId: exercise.exerciseId,
+        sets: sets.length ? sets : [{}],
+      });
+    });
+
+    if (container.children.length === 0) {
+      this.addExerciseBlock();
+    }
+
+    document.getElementById('log-date').valueAsDate = new Date();
+    this._refreshProgressionHints();
+    App.toast('Last workout copied to today', 'success');
   },
 
   _resetWorkoutBuilder() {
     const container = document.getElementById('workout-exercises');
     container.innerHTML = '';
     this.addExerciseBlock();
+    this._refreshProgressionHints();
   },
 
   _initRestTimer() {
@@ -446,6 +516,126 @@ const Logger = {
     this.stopRestTimer();
     this._restRemaining = this._getRestDurationSeconds();
     this._renderRestDisplay();
+  },
+
+  _defaultProgressionForCategory(category) {
+    if (category === 'lower') {
+      return {
+        type: 'double',
+        repMin: 6,
+        repTop: 10,
+        incrementLbs: 10,
+        incrementKg: 5,
+      };
+    }
+
+    return {
+      type: 'double',
+      repMin: 8,
+      repTop: 12,
+      incrementLbs: 5,
+      incrementKg: 2.5,
+    };
+  },
+
+  _getExerciseById(exerciseId) {
+    return this.exercises.find(ex => ex.id === exerciseId);
+  },
+
+  _normalizeProgression(exercise) {
+    const fallback = this._defaultProgressionForCategory(exercise?.category);
+    const progression = exercise?.progression || {};
+    const repMin = Number.isFinite(progression.repMin) ? progression.repMin : fallback.repMin;
+    const repTop = Number.isFinite(progression.repTop) ? progression.repTop : fallback.repTop;
+    return {
+      type: 'double',
+      repMin,
+      repTop: Math.max(repTop, repMin),
+      incrementLbs: Number.isFinite(progression.incrementLbs) ? progression.incrementLbs : fallback.incrementLbs,
+      incrementKg: Number.isFinite(progression.incrementKg) ? progression.incrementKg : fallback.incrementKg,
+    };
+  },
+
+  _getLatestExercisePerformance(exerciseId) {
+    for (const workout of this.recentWorkouts) {
+      const matchedExercise = (workout.exercises || []).find(ex => ex.exerciseId === exerciseId);
+      if (!matchedExercise) continue;
+
+      const validSets = (matchedExercise.sets || []).filter(set => set.weight > 0 && set.reps > 0);
+      if (!validSets.length) continue;
+
+      const topWeight = Math.max(...validSets.map(set => set.weight));
+      const topSets = validSets.filter(set => set.weight === topWeight);
+
+      return {
+        workoutDate: workout.date,
+        sets: validSets,
+        topWeight,
+        topSets,
+      };
+    }
+
+    return null;
+  },
+
+  _calculateDoubleProgression(exerciseId) {
+    const exercise = this._getExerciseById(exerciseId);
+    const progression = this._normalizeProgression(exercise);
+    const lastPerformance = this._getLatestExercisePerformance(exerciseId);
+
+    if (!lastPerformance) {
+      return {
+        status: 'no-data',
+        message: `Double progression ${progression.repMin}-${progression.repTop}. Log your first session to get suggestions.`,
+      };
+    }
+
+    const increment = App.unit === 'kg' ? progression.incrementKg : progression.incrementLbs;
+    const allTopSetsHitTarget = lastPerformance.topSets.every(set => set.reps >= progression.repTop);
+    const belowMinOnTopSet = lastPerformance.topSets.some(set => set.reps < progression.repMin);
+    const targetWeight = allTopSetsHitTarget ? lastPerformance.topWeight + increment : lastPerformance.topWeight;
+    const dateLabel = lastPerformance.workoutDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    if (allTopSetsHitTarget) {
+      return {
+        status: 'increase',
+        message: `${dateLabel}: top sets hit ${progression.repTop}+ reps at ${lastPerformance.topWeight}. Next: ${targetWeight} ${App.unit}.`,
+      };
+    }
+
+    if (belowMinOnTopSet) {
+      return {
+        status: 'hold',
+        message: `${dateLabel}: below ${progression.repMin} reps at ${lastPerformance.topWeight}. Hold weight and rebuild reps.`,
+      };
+    }
+
+    return {
+      status: 'hold',
+      message: `${dateLabel}: keep ${lastPerformance.topWeight} ${App.unit} until top sets reach ${progression.repTop} reps.`,
+    };
+  },
+
+  _renderProgressionHintForBlock(block) {
+    const hintEl = block?.querySelector('.progression-hint');
+    const exerciseId = block?.querySelector('.exercise-select-block')?.value;
+    if (!hintEl) return;
+
+    if (!exerciseId) {
+      hintEl.textContent = 'Select an exercise to see progression guidance.';
+      hintEl.className = 'progression-hint';
+      return;
+    }
+
+    const suggestion = this._calculateDoubleProgression(exerciseId);
+    hintEl.textContent = suggestion.message;
+    hintEl.className = `progression-hint ${suggestion.status}`;
+  },
+
+  _refreshProgressionHints() {
+    document.querySelectorAll('.exercise-block').forEach(block => {
+      this._renderProgressionHintForBlock(block);
+    });
   },
 
   async loadHistory() {
